@@ -1,22 +1,29 @@
 import { TransactionResult } from "../types";
 import { escapeMarkdown, formatAmount, formatMoney, formatFecha } from "../utils/format";
 import { Messages } from "./messages";
+import type { SaveFailure } from "./save-failures";
 
 /** "Dólar tarjeta ($2.028) · ≈ $40.560 ARS" line for USD expenses, or "" for other currencies. */
 function cotizacionLine(data: TransactionResult): string {
   if (data.tipo !== "GASTO" || data.datos.moneda !== "USD") return "";
   const nombre = data.datos.cotizacion === "BLUE" ? "Dólar blue" : "Dólar tarjeta";
-  if (!data.tipo_cambio) return `\n💱 *Cotización:* ${nombre}`;
+  if (!data.tipo_cambio) return `\n💱 *Cotización:* ${nombre}\n${Messages.noRateWarning}`;
   const equivalente = (data.datos.monto || 0) * data.tipo_cambio;
   return `\n💱 *Cotización:* ${nombre} ($${formatMoney(data.tipo_cambio)}) · ≈ $${formatMoney(equivalente)} ARS`;
+}
+
+/** Amount charged this month: purchase total divided by installments (monto / cuotas). */
+function cuotaAmount(g: TransactionResult): number {
+  return (g.datos.monto || 0) / Math.max(g.datos.cuotas || 1, 1);
 }
 
 function totalsFooter(items: TransactionResult[]): string {
   const hasGasto = items.some((g) => g.tipo === "GASTO");
   const hasIngreso = items.some((g) => g.tipo === "INGRESO");
+  const hasCuotas = items.some((g) => g.tipo === "GASTO" && (g.datos.cuotas || 1) > 1);
   const totalGastos = items
     .filter((g) => g.tipo === "GASTO")
-    .reduce((sum, g) => sum + (g.datos.monto || 0), 0);
+    .reduce((sum, g) => sum + cuotaAmount(g), 0);
   const totalIngresos = items
     .filter((g) => g.tipo === "INGRESO")
     .reduce((sum, g) => sum + (g.datos.monto || 0), 0);
@@ -29,7 +36,8 @@ function totalsFooter(items: TransactionResult[]): string {
       `Neto: $${formatMoney(totalIngresos - totalGastos)} ${moneda}`
     );
   }
-  return `Total: $${formatMoney(hasIngreso ? totalIngresos : totalGastos)} ${moneda}`;
+  const label = hasCuotas ? "Total del mes" : "Total";
+  return `${label}: $${formatMoney(hasIngreso ? totalIngresos : totalGastos)} ${moneda}`;
 }
 
 export class MessageBuilder {
@@ -98,7 +106,10 @@ export class MessageBuilder {
         const miParte = d.mi_parte !== undefined ? d.mi_parte : 100;
         if (miParte < 100) extras.push(`${miParte}% mi parte`);
         if (d.cuotas && d.cuotas > 1) extras.push(`${d.cuotas} cuotas`);
-        if (d.moneda === "USD") extras.push(d.cotizacion === "BLUE" ? "dólar blue" : "dólar tarjeta");
+        if (d.moneda === "USD") {
+          extras.push(d.cotizacion === "BLUE" ? "dólar blue" : "dólar tarjeta");
+          if (!g.tipo_cambio) extras.push("⚠️ sin cotización");
+        }
       }
 
       let item = `${sep}\n`;
@@ -125,8 +136,8 @@ export class MessageBuilder {
     return mensaje;
   }
 
-  static buildSuccessMessage(saved: TransactionResult[], failedCount: number): string {
-    const failureNote = failedCount > 0 ? `\n\n${Messages.partialFailure(failedCount)}` : "";
+  static buildSuccessMessage(saved: TransactionResult[], failures: SaveFailure[] = []): string {
+    const failureNote = failures.length > 0 ? `\n\n${this.buildFailureNote(failures)}` : "";
 
     if (saved.length === 1) {
       const g = saved[0];
@@ -146,7 +157,12 @@ export class MessageBuilder {
     let shown = 0;
 
     for (const g of saved) {
-      let line = `${escapeMarkdown(g.datos.descripcion)} · ${formatAmount(g.datos.monto, g.datos.moneda)}`;
+      const cuotas = g.tipo === "GASTO" ? g.datos.cuotas || 1 : 1;
+      const amount =
+        cuotas > 1
+          ? `${formatAmount(cuotaAmount(g), g.datos.moneda)} (cuota ${g.datos.n_cuota || 1}/${cuotas}, total ${formatAmount(g.datos.monto, g.datos.moneda)})`
+          : formatAmount(g.datos.monto, g.datos.moneda);
+      let line = `${escapeMarkdown(g.datos.descripcion)} · ${amount}`;
       if (g.datos.fecha) line += ` · ${formatFecha(g.datos.fecha)}`;
       line += `\n`;
 
@@ -160,6 +176,18 @@ export class MessageBuilder {
     }
 
     return msg + footer;
+  }
+
+  /** Lists every movement that was not saved, with the reason, so none gets lost silently. */
+  static buildFailureNote(failures: SaveFailure[]): string {
+    const MAX_LISTED = 10;
+    const lines = failures.slice(0, MAX_LISTED).map((f) => {
+      const d = f.gasto.datos;
+      const monto = formatAmount(d.monto, d.moneda);
+      return `• ${escapeMarkdown(d.descripcion)} · ${monto}: ${escapeMarkdown(f.reason)}`;
+    });
+    if (failures.length > MAX_LISTED) lines.push(`… y ${failures.length - MAX_LISTED} más`);
+    return `${Messages.partialFailure(failures.length)}\n${lines.join("\n")}`;
   }
 
   static buildContextSummary(context: {

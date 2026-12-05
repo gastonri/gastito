@@ -22,6 +22,10 @@ import { computeBudgetLines } from "../services/budget";
 import { MONTH_NAMES_ES } from "../utils/months";
 import type { InlineKeyboardMarkup } from "./clarification-builder";
 import type { WrittenRow } from "../types";
+import { describeSaveError, type SaveFailure } from "./save-failures";
+
+const reasonCodes = (failed: SaveFailure[]): string =>
+  [...new Set(failed.map((f) => f.code))].join(",");
 
 export class CallbackHandlers {
   private conversationHandler: ConversationHandler | null = null;
@@ -112,7 +116,8 @@ export class CallbackHandlers {
 
     const saved: typeof storedData = [];
     const written: WrittenRow[] = [];
-    const failed: { gasto: (typeof storedData)[0]; error: unknown }[] = [];
+    const failed: SaveFailure[] = [];
+    const errors: unknown[] = [];
 
     for (const gasto of storedData) {
       try {
@@ -125,12 +130,21 @@ export class CallbackHandlers {
         saved.push(gasto);
       } catch (error) {
         Logger.error("ERROR writing gasto to sheet", error);
-        failed.push({ gasto, error });
+        failed.push({ gasto, ...describeSaveError(error) });
+        errors.push(error);
       }
     }
 
     if (saved.length === 0) {
-      await this.sendSaveError(chatId, messageId, callbackId, operationId, failed[0].error);
+      Logger.event("save_failed", { failed: failed.length, reasons: reasonCodes(failed) });
+      await this.sendSaveError(
+        chatId,
+        messageId,
+        callbackId,
+        operationId,
+        errors[0],
+        failed[0].reason
+      );
       return;
     }
 
@@ -151,10 +165,25 @@ export class CallbackHandlers {
       );
     }
 
-    let successMessage = MessageBuilder.buildSuccessMessage(saved, failed.length);
+    let successMessage = MessageBuilder.buildSuccessMessage(saved, failed);
     const budgetNote = await this.buildBudgetNote(saved);
     if (budgetNote) successMessage += `\n\n${budgetNote}`;
-    await this.sendSaveSuccess(chatId, messageId, callbackId, successMessage);
+
+    // Keep the failed ones as a new pending operation so they can be retried with one tap.
+    let keyboard: InlineKeyboardMarkup | undefined;
+    if (failed.length > 0) {
+      Logger.event("save_partial", {
+        saved: saved.length,
+        failed: failed.length,
+        reasons: reasonCodes(failed),
+      });
+      const retryId = await pendingOperations.createOperation(
+        failed.map((f) => f.gasto),
+        chatId
+      );
+      keyboard = ClarificationBuilder.buildRetryFailedKeyboard(retryId, failed.length);
+    }
+    await this.sendSaveSuccess(chatId, messageId, callbackId, successMessage, keyboard);
   }
 
   /** Re-runs a message whose processing failed, using the original stored in memory. */
@@ -545,9 +574,10 @@ export class CallbackHandlers {
     chatId: number,
     messageId: number,
     callbackId: string,
-    successMessage: string
+    successMessage: string,
+    keyboard?: InlineKeyboardMarkup
   ): Promise<void> {
-    await this.sendOrEditMessage(chatId, messageId, successMessage);
+    await this.sendOrEditMessage(chatId, messageId, successMessage, keyboard);
 
     try {
       await this.telegramClient.answerCallbackQuery(callbackId, Messages.saved);
@@ -563,7 +593,8 @@ export class CallbackHandlers {
     messageId: number,
     callbackId: string,
     operationId: string,
-    error: unknown
+    error: unknown,
+    reason?: string
   ): Promise<void> {
     // Technical details stay in the logs; the pending operation is kept so the user can retry.
     Logger.error(`Save failed for operation ${operationId}: ${getErrorMessage(error)}`);
@@ -571,7 +602,7 @@ export class CallbackHandlers {
     await this.sendOrEditMessage(
       chatId,
       messageId,
-      Messages.saveFailed,
+      Messages.saveFailed + (reason ? Messages.saveFailedReason(escapeMarkdown(reason)) : ""),
       ClarificationBuilder.buildRetryKeyboard(operationId)
     );
 

@@ -35,5 +35,9 @@ en la fila equivocada.
 `/deshacer` ubica el gasto por contenido, no por número de fila, porque las filas se mueven.
 
 ## Dólar
-`Dolar Tarjeta` y `Dolar Blue` (fecha, precio) las llena `apps-script/Dolar.gs`. La app usa la
-última cotización igual o anterior a la fecha del gasto.
+La hoja `COTIZACIONES` tiene una fila por día: `fecha` (DD/MM/AAAA) y una columna por tipo
+(`oficial`, `mayorista`, `blue`, `mep`, `ccl`, `cripto`, `tarjeta`, ...). La app busca las columnas
+por su encabezado, así que pueden cambiar de orden. Usa `tarjeta` (o `blue` si el usuario lo
+elige) de la última fila igual o anterior a la fecha del gasto; si no se indica fecha, la de hoy.
+Si falta la hoja, la columna o la cotización, el gasto en USD no se guarda y el bot lo avisa.
+`apps-script/Dolar.gs` y las hojas `Dolar Tarjeta` / `Dolar Blue` quedaron obsoletas.

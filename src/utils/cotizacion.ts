@@ -1,3 +1,19 @@
+/** Name of the sheet that holds the daily rates (one column per rate type). */
+export const COTIZACIONES_SHEET = "COTIZACIONES";
+
+export type CotizacionErrorCode = "sheet_missing" | "column_missing" | "no_rate";
+
+/** The rate for a USD expense could not be found. `code` says why, so the user can fix it. */
+export class CotizacionError extends Error {
+  constructor(
+    public code: CotizacionErrorCode,
+    message: string
+  ) {
+    super(message);
+    this.name = "CotizacionError";
+  }
+}
+
 export interface CotizacionRow {
   date: Date;
   precio: number;
@@ -16,6 +32,25 @@ function parseSheetDate(raw: string): Date | null {
   const m = raw.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (!m) return null;
   return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+}
+
+const cellText = (v: unknown): string => (typeof v === "string" ? v.trim().toLowerCase() : "");
+
+/**
+ * Takes the raw values of the COTIZACIONES sheet (header row: fecha, oficial, ..., blue, ...,
+ * tarjeta, ...) and returns [fecha, precio] pairs for the column named `column`. The column is
+ * found by its header, so the sheet can reorder or add columns. Throws column_missing if absent.
+ */
+export function extractCotizacionColumn(values: unknown[][], column: string): unknown[][] {
+  const headerIdx = values.findIndex((row) => cellText(row[0]) === "fecha");
+  const colIdx = headerIdx === -1 ? -1 : values[headerIdx].findIndex((h) => cellText(h) === column);
+  if (colIdx === -1) {
+    throw new CotizacionError(
+      "column_missing",
+      `No encuentro la columna "${column}" en la hoja ${COTIZACIONES_SHEET}`
+    );
+  }
+  return values.slice(headerIdx + 1).map((row) => [row[0], row[colIdx]]);
 }
 
 /** Converts the raw rows of the "Dolar Tarjeta" sheet (fecha, precio) into sorted entries. */

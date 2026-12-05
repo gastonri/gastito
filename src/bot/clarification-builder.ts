@@ -218,6 +218,18 @@ export class ClarificationBuilder {
     return { inline_keyboard: [[{ text: Buttons.retry, callback_data: `rm_${failedId}` }]] };
   }
 
+  /** Keyboard under a partial save: retries only the movements that failed (a new pending operation). */
+  static buildRetryFailedKeyboard(operationId: string, count: number): InlineKeyboardMarkup {
+    return {
+      inline_keyboard: [
+        [
+          { text: Messages.retryFailedButton(count), callback_data: `conf_${operationId}` },
+          { text: Buttons.cancel, callback_data: `cancel_${operationId}` },
+        ],
+      ],
+    };
+  }
+
   /**
    * Builds the keyboard shown when saving fails: retry (re-runs confirm) or cancel.
    */

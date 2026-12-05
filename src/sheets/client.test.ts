@@ -4,17 +4,16 @@ import { SheetsClient } from "./client";
 type Req = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /** SheetsClient with a fake Google Sheets API that records every write. */
-function makeClient(gastosRows: string[][] = [["fecha"], ["1/6/2026"], ["2/6/2026"]]) {
+function makeClient(
+  gastosRows: string[][] = [["fecha"], ["1/6/2026"], ["2/6/2026"]],
+  options: { sinHoja?: boolean } = {}
+) {
   const batches: Req[][] = [];
   const valueUpdates: { range: string; values: unknown[][] }[] = [];
-  const dolarTarjeta = [
-    ["fecha", "precio"],
-    ["4/6/2026 12:17:13", "1898"],
-    ["5/6/2026 9:16:21", "1891.5"],
-  ];
-  const dolarBlue = [
-    ["fecha", "precio"],
-    ["1/11/2026 13:23:55", "1565"],
+  const cotizaciones = [
+    ["fecha", "oficial", "blue", "tarjeta"],
+    ["04/06/2026", "1,455.00", "1,435.00", "1,898.00"],
+    ["05/06/2026", "1,460.00", "1,440.00", "1,891.50"],
   ];
   const fakeSheets = {
     spreadsheets: {
@@ -34,10 +33,11 @@ function makeClient(gastosRows: string[][] = [["fecha"], ["1/6/2026"], ["2/6/202
       },
       values: {
         get: ({ range }: { range: string }) => {
-          if (range.startsWith("'Dolar Blue'"))
-            return Promise.resolve({ data: { values: dolarBlue } });
-          if (range.startsWith("'Dolar Tarjeta'"))
-            return Promise.resolve({ data: { values: dolarTarjeta } });
+          if (range.startsWith("'COTIZACIONES'")) {
+            if (options.sinHoja)
+              return Promise.reject(new Error("Unable to parse range: 'COTIZACIONES'!A:Z"));
+            return Promise.resolve({ data: { values: cotizaciones } });
+          }
           if (range.startsWith("CONFIG"))
             return Promise.resolve({ data: { values: [["Software/Licencias"]] } });
           return Promise.resolve({ data: { values: gastosRows } });
@@ -161,12 +161,12 @@ describe("SheetsClient.writeGasto (single atomic write)", () => {
       moneda: "USD",
     });
     const requests = batches[0];
-    expect(valueOf(cellsAt(requests, 16)[0])).toBe(1891.5); // 5/6 rate from Dolar Tarjeta
+    expect(valueOf(cellsAt(requests, 16)[0])).toBe(1891.5); // 5/6 rate from COTIZACIONES (tarjeta)
     expect(valueOf(cellsAt(requests, 10)[2])).toBe("USD a dólar tarjeta $1891.5");
     expect(valueOf(cellsAt(requests, 1)[5])).toBe("USD");
   });
 
-  test("USD with cotizacion BLUE uses the Dolar Blue sheet", async () => {
+  test("USD with cotizacion BLUE uses the blue column of COTIZACIONES", async () => {
     const { client, batches } = makeClient();
     await client.writeGasto({
       fecha: "05/06/2026",
@@ -179,9 +179,18 @@ describe("SheetsClient.writeGasto (single atomic write)", () => {
       notas: "Efectivo",
     });
     const requests = batches[0];
-    // The blue sheet only has 1/11, so it falls back to its earliest rate.
-    expect(valueOf(cellsAt(requests, 16)[0])).toBe(1565);
-    expect(valueOf(cellsAt(requests, 10)[2])).toBe("Efectivo · USD a dólar blue $1565");
+    expect(valueOf(cellsAt(requests, 16)[0])).toBe(1440);
+    expect(valueOf(cellsAt(requests, 10)[2])).toBe("Efectivo · USD a dólar blue $1440");
+  });
+
+  test("USD without COTIZACIONES sheet fails with an explicit, typed error", async () => {
+    const { client, batches } = makeClient(undefined, { sinHoja: true });
+    const usd = { fecha: "05/06/2026", descripcion: "Google", monto: 4.88, moneda: "USD" as const };
+    await expect(client.writeGasto(usd)).rejects.toMatchObject({
+      name: "CotizacionError",
+      code: "sheet_missing",
+    });
+    expect(batches).toHaveLength(0);
   });
 
   test("ARS expense leaves tipo_cambio empty", async () => {

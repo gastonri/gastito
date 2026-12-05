@@ -58,7 +58,13 @@ export const Messages = {
   busyToast: "⏳ Esperá a que termine la operación en curso",
   retrying: "🔁 Reintentando...",
   retryExpired: "⏱️ Ya no tengo ese mensaje.\n\nReenviámelo y lo procesamos de nuevo.",
-  partialFailure: (n: number) => `⚠️ ${n} movimiento(s) no se pudieron guardar.`,
+  partialFailure: (n: number) =>
+    n === 1 ? "⚠️ *1 movimiento NO se guardó:*" : `⚠️ *${n} movimientos NO se guardaron:*`,
+  retryFailedButton: (n: number) =>
+    n === 1 ? "🔁 Reintentar el que falló" : `🔁 Reintentar los ${n} que fallaron`,
+  noRateWarning:
+    "⚠️ No encuentro la cotización: no se va a poder guardar hasta que esté en la hoja COTIZACIONES.",
+  saveFailedReason: (reason: string) => `\n\nMotivo: ${reason}`,
   clarificationError: "❌ No pude procesar tu respuesta. Mandame el movimiento de nuevo.",
 
   // Destructive commands

@@ -4,7 +4,13 @@ import { Logger } from "../utils/logger";
 import { SheetsAPIError } from "../utils/errors";
 import { parseDate } from "../services/validator";
 import { extractTextWithoutEmoji, getErrorMessage, cellToString } from "../utils/text";
-import { parseCotizacionRows, pickCotizacion } from "../utils/cotizacion";
+import {
+  COTIZACIONES_SHEET,
+  CotizacionError,
+  extractCotizacionColumn,
+  parseCotizacionRows,
+  pickCotizacion,
+} from "../utils/cotizacion";
 import { MONTH_NAMES_ES } from "../utils/months";
 import { getArgentinaToday } from "../utils/format";
 
@@ -301,7 +307,7 @@ export class SheetsClient {
       const miParte = data.mi_parte !== undefined ? data.mi_parte : 100;
 
       // tipo_cambio (col Q) is the ARS-per-USD rate used; imp_mensual is derived from it by
-      // the sheet. "Dolar Tarjeta" by default, or "Dolar Blue".
+      // the sheet. Taken from COTIZACIONES: "tarjeta" by default, or "blue".
       const moneda = data.moneda || "ARS";
       const tipoDolar = data.cotizacion === "BLUE" ? "BLUE" : "TARJETA";
       let tipoCambio: number | null = null;
@@ -309,8 +315,9 @@ export class SheetsClient {
       if (moneda === "USD") {
         const cotizacion = await this.getCotizacionDolar(tipoDolar, fecha);
         if (cotizacion === null) {
-          throw new Error(
-            `No hay cotización disponible en la hoja Dolar ${tipoDolar === "BLUE" ? "Blue" : "Tarjeta"}`
+          throw new CotizacionError(
+            "no_rate",
+            `No hay cotización de dólar ${tipoDolar === "BLUE" ? "blue" : "tarjeta"} en la hoja ${COTIZACIONES_SHEET}`
           );
         }
         tipoCambio = cotizacion;
@@ -422,6 +429,7 @@ export class SheetsClient {
       };
     } catch (error) {
       Logger.error("Error writing GASTO to Sheets", error);
+      if (error instanceof CotizacionError) throw error;
       throw new SheetsAPIError(`Failed to write GASTO: ${getErrorMessage(error)}`);
     }
   }
@@ -502,25 +510,30 @@ export class SheetsClient {
   }
 
   /**
-   * Rate in force on `fecha` from the "Dolar Tarjeta" or "Dolar Blue" sheet
-   * (columns: fecha, precio), or null if the sheet is missing or empty.
+   * Rate in force on `fecha` (latest entry on or before that day) from the COTIZACIONES sheet:
+   * the "tarjeta" or "blue" column. Returns null if the column has no usable entries. Throws a
+   * CotizacionError if the sheet or the column is missing, so callers can tell it apart.
    */
   async getCotizacionDolar(tipo: "TARJETA" | "BLUE", fecha: Date): Promise<number | null> {
-    const sheetName = tipo === "BLUE" ? "Dolar Blue" : "Dolar Tarjeta";
     if (!this.sheets) {
       throw new SheetsAPIError("Sheets client not initialized");
     }
+    let values: unknown[][];
     try {
       const response = await this.sheets.spreadsheets.values.get({
         spreadsheetId: this.spreadsheetId,
-        range: `'${sheetName}'!A:B`,
+        range: `'${COTIZACIONES_SHEET}'!A:Z`,
       });
-      const rows = parseCotizacionRows((response.data.values as unknown[][]) || []);
-      return pickCotizacion(rows, fecha);
+      values = (response.data.values as unknown[][]) || [];
     } catch (error) {
-      Logger.error(`Error reading ${sheetName} from Sheets`, error);
-      return null;
+      Logger.error(`Error reading ${COTIZACIONES_SHEET} from Sheets`, error);
+      if (/Unable to parse range/i.test(getErrorMessage(error))) {
+        throw new CotizacionError("sheet_missing", `No encuentro la hoja ${COTIZACIONES_SHEET}`);
+      }
+      throw error;
     }
+    const pairs = extractCotizacionColumn(values, tipo === "BLUE" ? "blue" : "tarjeta");
+    return pickCotizacion(parseCotizacionRows(pairs), fecha);
   }
 
   /** True if GASTOS already has an entry with the same day, amount and description. */

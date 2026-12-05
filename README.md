@@ -38,7 +38,7 @@ Cada gasto se escribe en una sola operación atómica. Detalle en [`docs/SHEETS.
 | Hoja | Para qué |
 |---|---|
 | `PLANTILLA_GASTOS` | Fila 2 con las fórmulas que se copian a cada gasto nuevo. No mover ni borrar. |
-| `Dolar Tarjeta`, `Dolar Blue` | Cotización diaria (fecha, precio) que llena un Google Apps Script. |
+| `COTIZACIONES` | Cotización diaria (una fila por día, una columna por tipo: `tarjeta`, `blue`, ...). |
 | `PRESUPUESTOS` | Presupuesto mensual por categoría. |
 | `CUADERNO_CONTABLE` | Ingresos, gastos y neto por mes. |
 
