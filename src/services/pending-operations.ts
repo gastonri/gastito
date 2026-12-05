@@ -44,7 +44,12 @@ class PendingOperationsManager {
   private async ensureConnected(): Promise<void> {
     const status = this.redis.status;
 
-    if (status === "ready" || status === "connect" || status === "connecting" || status === "reconnecting") {
+    if (
+      status === "ready" ||
+      status === "connect" ||
+      status === "connecting" ||
+      status === "reconnecting"
+    ) {
       return;
     }
 

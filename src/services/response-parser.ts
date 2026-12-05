@@ -84,9 +84,7 @@ export class ResponseParser {
     }
   }
 
-  private static normalizeTransactionResponse(
-    obj: Record<string, unknown>
-  ): AITransactionResponse {
+  private static normalizeTransactionResponse(obj: Record<string, unknown>): AITransactionResponse {
     const transaction = obj.transaction as TransactionResult;
 
     // Ensure questions have IDs
@@ -105,9 +103,7 @@ export class ResponseParser {
   private static normalizeClarificationResponse(
     obj: Record<string, unknown>
   ): AIClarificationResponse {
-    const questions = Array.isArray(obj.questions)
-      ? this.normalizeQuestions(obj.questions)
-      : [];
+    const questions = Array.isArray(obj.questions) ? this.normalizeQuestions(obj.questions) : [];
 
     if (questions.length === 0) {
       Logger.warn("Clarification response has no questions, converting to error");
@@ -138,9 +134,7 @@ export class ResponseParser {
     return {
       responseType: "error",
       errorMessage: (obj.errorMessage as string) || "Ocurrió un error inesperado",
-      suggestions: Array.isArray(obj.suggestions)
-        ? (obj.suggestions as string[])
-        : undefined,
+      suggestions: Array.isArray(obj.suggestions) ? (obj.suggestions as string[]) : undefined,
     };
   }
 
@@ -176,9 +170,7 @@ export class ResponseParser {
     };
   }
 
-  private static normalizeQuestions(
-    rawQuestions: unknown[]
-  ): ClarificationQuestion[] {
+  private static normalizeQuestions(rawQuestions: unknown[]): ClarificationQuestion[] {
     return rawQuestions.map((q) => {
       const question = q as Partial<ClarificationQuestion>;
       return {
@@ -193,9 +185,7 @@ export class ResponseParser {
     });
   }
 
-  private static generateQuestionsFromMissingFields(
-    fields: string[]
-  ): ClarificationQuestion[] {
+  private static generateQuestionsFromMissingFields(fields: string[]): ClarificationQuestion[] {
     const fieldQuestions: Record<string, { text: string; type: "select" | "text" }> = {
       monto: { text: "¿Cuál fue el monto?", type: "text" },
       descripcion: { text: "¿Cuál es la descripción?", type: "text" },

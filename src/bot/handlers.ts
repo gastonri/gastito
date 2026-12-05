@@ -191,7 +191,9 @@ export class MessageHandlers {
     const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
     if (jsonMatch) cleaned = jsonMatch[0];
 
-    Logger.log(`Cleaned response for parsing (${cleaned.length} chars): ${cleaned.substring(0, 200)}...`);
+    Logger.log(
+      `Cleaned response for parsing (${cleaned.length} chars): ${cleaned.substring(0, 200)}...`
+    );
 
     let parsed: unknown;
     try {
@@ -205,7 +207,9 @@ export class MessageHandlers {
         try {
           parsed = JSON.parse(extractedJson[0]);
           Logger.log("Successfully extracted JSON from response");
-        } catch { /* fall through */ }
+        } catch {
+          /* fall through */
+        }
       }
 
       if (!parsed) {
@@ -304,14 +308,20 @@ export class MessageHandlers {
         (typeof result.datos.macro_categoria === "string" &&
           result.datos.macro_categoria.trim() !== ""));
 
-    if (subcategoriaEmpty && macroCategoriaPresent && typeof result.datos.macro_categoria === "string") {
+    if (
+      subcategoriaEmpty &&
+      macroCategoriaPresent &&
+      typeof result.datos.macro_categoria === "string"
+    ) {
       const inferred = this.tryInferSubcategory(
         text,
         result.datos.macro_categoria,
         sheetsConfig.categoriasMap
       );
       if (inferred) {
-        Logger.log(`Inferred subcategory "${inferred}" for macro "${result.datos.macro_categoria}"`);
+        Logger.log(
+          `Inferred subcategory "${inferred}" for macro "${result.datos.macro_categoria}"`
+        );
         result.datos.subcategoria = inferred;
       }
     }
@@ -326,9 +336,7 @@ export class MessageHandlers {
 
   private resolvePersona(message: TelegramMessage): string {
     return (
-      config.telegram.userNames[String(message.chat.id)] ||
-      message.from?.first_name ||
-      "Usuario"
+      config.telegram.userNames[String(message.chat.id)] || message.from?.first_name || "Usuario"
     );
   }
 

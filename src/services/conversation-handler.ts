@@ -67,10 +67,7 @@ export class ConversationHandler {
     const freshSession = await sessionManager.getOrCreateSession(chatId);
 
     // Check if this looks like a new transaction when we're awaiting clarification
-    if (
-      freshSession.state === "awaiting_clarification" &&
-      this.looksLikeNewTransaction(text)
-    ) {
+    if (freshSession.state === "awaiting_clarification" && this.looksLikeNewTransaction(text)) {
       Logger.log(`New transaction detected, resetting session for chat ${chatId}`);
       await sessionManager.deleteSession(chatId);
       const newSession = await sessionManager.getOrCreateSession(chatId);
@@ -116,10 +113,7 @@ export class ConversationHandler {
       return {
         type: "error",
         session: await sessionManager.getSession(chatId),
-        message:
-          error instanceof Error
-            ? error.message
-            : "Ocurrió un error procesando tu mensaje.",
+        message: error instanceof Error ? error.message : "Ocurrió un error procesando tu mensaje.",
       };
     }
   }
@@ -146,9 +140,7 @@ export class ConversationHandler {
         type: "error",
         session: await sessionManager.getSession(chatId),
         message:
-          error instanceof Error
-            ? error.message
-            : "Ocurrió un error procesando tu respuesta.",
+          error instanceof Error ? error.message : "Ocurrió un error procesando tu respuesta.",
       };
     }
   }
@@ -175,9 +167,7 @@ export class ConversationHandler {
         type: "error",
         session: await sessionManager.getSession(chatId),
         message:
-          error instanceof Error
-            ? error.message
-            : "Ocurrió un error procesando tu modificación.",
+          error instanceof Error ? error.message : "Ocurrió un error procesando tu modificación.",
       };
     }
   }
@@ -292,9 +282,7 @@ export class ConversationHandler {
 
     // Find and update the answered question
     if (session.pendingQuestions) {
-      const questionIndex = session.pendingQuestions.findIndex(
-        (q) => q.id === questionId
-      );
+      const questionIndex = session.pendingQuestions.findIndex((q) => q.id === questionId);
       if (questionIndex !== -1) {
         const question = session.pendingQuestions[questionIndex];
 
@@ -315,11 +303,7 @@ export class ConversationHandler {
     // If no more pending questions, re-process to complete the transaction
     if (!session.pendingQuestions || session.pendingQuestions.length === 0) {
       const freshSession = await sessionManager.getOrCreateSession(chatId);
-      return this.processNewMessage(
-        freshSession,
-        `Respondí: ${value}`,
-        chatId
-      );
+      return this.processNewMessage(freshSession, `Respondí: ${value}`, chatId);
     }
 
     // Still have pending questions, stay in clarification state
@@ -346,9 +330,7 @@ export class ConversationHandler {
       "pasé",
     ];
 
-    const hasTransactionKeyword = transactionKeywords.some((kw) =>
-      textLower.includes(kw)
-    );
+    const hasTransactionKeyword = transactionKeywords.some((kw) => textLower.includes(kw));
 
     // Check for numbers (amounts)
     const hasAmount = /\d+(?:[.,]\d+)?/.test(text);
