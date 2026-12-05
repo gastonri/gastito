@@ -8,6 +8,11 @@ const NOW = new Date("2026-11-01T15:00:00Z"); // domingo en Argentina
 describe("PromptBuilder.buildTextPrompt", () => {
   const prompt = PromptBuilder.buildTextPrompt("almuerzo 4500", map, null, null, NOW);
 
+  test("pide copiar la nota del usuario en notas", () => {
+    expect(prompt).toContain("NOTAS (solo GASTO)");
+    expect(prompt).toContain('"notas": "VISA Gastón"');
+    expect(prompt).toContain('"notas": "texto" o ""');
+  });
   test("includes the Argentina date with weekday", () => {
     expect(prompt).toContain("Hoy es domingo 01/11/2026");
   });

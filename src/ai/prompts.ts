@@ -282,6 +282,24 @@ function buildTextExamples(map: CategoryMap, now: Date): string {
     }),
     ejemplo({
       entradaTag: "mensaje_usuario",
+      entrada: "Coto 15000 Nota: VISA Gastón\nLo de Marta 12000 Nota: efectivo",
+      salida: respuesta(
+        gasto(map, "ALIMENTACIÓN", "Supermercado", {
+          descripcion: "Coto",
+          monto: 15000,
+          notas: "VISA Gastón",
+        }),
+        gasto(
+          map,
+          "ALIMENTACIÓN",
+          "Restaurante",
+          { descripcion: "Lo de Marta", monto: 12000, notas: "efectivo" },
+          { confianza: "MEDIA" }
+        )
+      ),
+    }),
+    ejemplo({
+      entradaTag: "mensaje_usuario",
       entrada: "hola, cómo andás?",
       salida: respuesta(),
     }),
@@ -552,6 +570,12 @@ MI PARTE (solo GASTO):
 
 ${REGLAS_DESCRIPCION}
 
+NOTAS (solo GASTO):
+- Si el usuario escribe "Nota:", "Notas:" o "Nota " seguido de texto, copiá ese texto TAL CUAL en "notas" de ESE gasto. Si pega varias líneas y cada una trae su nota, cada gasto lleva la suya.
+- Si menciona el medio de pago (tarjeta, débito, efectivo, transferencia) o una aclaración que no entra en otro campo, ponela en "notas".
+- Nunca dejes "notas" vacío si el usuario escribió una nota. La nota no forma parte de la descripción ni del monto.
+- Sin nada que anotar, "notas" va "".
+
 USA_CONTEXTO:
 - true solo si el mensaje corrige, completa o repite la operación pendiente o el último registro confirmado. false para cualquier transacción nueva.
 
@@ -581,7 +605,7 @@ Respondé SOLO con JSON válido (sin markdown), con este formato:
         "cuotas": INTEGER (solo GASTO),
         "n_cuota": INTEGER (solo GASTO),
         "mi_parte": NUMBER 0-100 (solo GASTO),
-        "notas": ""
+        "notas": "texto" o ""
       },
       "usa_contexto": true | false,
       "confianza": "ALTA" | "MEDIA" | "BAJA",
@@ -656,7 +680,7 @@ FORMATO 1 - Transacción completa:
       "cuotas": 1,
       "n_cuota": 1,
       "mi_parte": 100,
-      "notas": ""
+      "notas": "texto" o "" (si el usuario escribió "Nota: ...", copialo acá)
     },
     "confianza": "ALTA"
   }
