@@ -50,7 +50,7 @@ El código está en [`apps-script/`](apps-script/README.md) y hay que copiarlo a
 | A: fecha | B: persona | C: descripcion | D: categoria | E: monto | F: moneda | G: link | H: notas |
 |---|---|---|---|---|---|---|---|
 
-Categorías de ingreso: Sueldo, Freelance/Changas, Alquiler cobrado, Inversiones/Intereses, Reembolso, Regalo, Venta, Otro.
+Categorías de ingreso: Sueldo, Freelance/Changas, Alquiler cobrado, Inversiones/Intereses, Reintegro, Regalo, Venta, Otro.
 
 ### Hoja CONFIG
 
@@ -60,7 +60,7 @@ Categorías de ingreso: Sueldo, Freelance/Changas, Alquiler cobrado, Inversiones
 
 | Macro | Subcategorías |
 |---|---|
-| ALIMENTACIÓN | Supermercado, Restaurante, Café y Snacks, Delivery, Verdulería, Carnicería y Pollería, Kiosco |
+| ALIMENTACIÓN | Supermercado, Restaurante, Café y Snacks, Desayunos y meriendas, Delivery, Verdulería, Carnicería y Pollería, Kiosco |
 | VIVIENDA | Servicios, Mantenimiento/Reparaciones, Mobiliario/Decoración |
 | TRANSPORTE | Combustible, Transporte público, Taxi/Uber, Viajes, Mantenimiento vehículo, Estacionamiento, Peajes |
 | SALUD | Farmacia, Obra Social/Prepaga, Consultas médicas, Odontología, Deporte/Gym |

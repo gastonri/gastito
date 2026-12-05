@@ -63,7 +63,7 @@ export const INGRESO_CATEGORIAS: readonly string[] = [
   "Freelance/Changas",
   "Alquiler cobrado",
   "Inversiones/Intereses",
-  "Reembolso",
+  "Reintegro",
   "Regalo",
   "Venta",
   "Otro",
