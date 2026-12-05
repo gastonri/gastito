@@ -8,6 +8,36 @@ const NOW = new Date("2026-11-01T15:00:00Z"); // domingo en Argentina
 describe("PromptBuilder.buildTextPrompt", () => {
   const prompt = PromptBuilder.buildTextPrompt("almuerzo 4500", map, null, null, NOW);
 
+  test("distingue Café y Snacks de Desayunos y meriendas solo si la categoría existe", () => {
+    const conCategoria = PromptBuilder.buildTextPrompt(
+      "merienda 3000",
+      { ALIMENTACIÓN: ["Café y Snacks", "Desayunos y meriendas"] },
+      null,
+      null,
+      NOW
+    );
+    expect(conCategoria).toContain('- "Desayunos y meriendas": un desayuno o una merienda');
+    const vision = PromptBuilder.buildVisionPrompt(
+      "",
+      { ALIMENTACIÓN: ["Café y Snacks", "Desayunos y meriendas"] },
+      NOW
+    );
+    expect(vision).toContain('- "Café y Snacks": un café suelto');
+    const sinCategoria = PromptBuilder.buildTextPrompt(
+      "café 2500",
+      { ALIMENTACIÓN: ["Café y Snacks"] },
+      null,
+      null,
+      NOW
+    );
+    expect(sinCategoria).not.toContain('- "Desayunos y meriendas": un desayuno');
+  });
+
+  test("las devoluciones de dinero van a Reintegro", () => {
+    expect(prompt).toContain('categoría "Reintegro"');
+    expect(prompt).toContain("5: Reintegro");
+  });
+
   test("pide copiar la nota del usuario en notas", () => {
     expect(prompt).toContain("NOTAS (solo GASTO)");
     expect(prompt).toContain('"notas": "VISA Gastón"');

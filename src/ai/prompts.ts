@@ -71,6 +71,15 @@ const REGLAS_MONEDA = `MONEDA:
 const REGLAS_DESCRIPCION = `DESCRIPCIÓN:
 - Corta, con el nombre del comercio o el concepto, sin el monto ni la fecha (ej: "Supermercado Carrefour", "Almuerzo", "Uber").`;
 
+/** Tells "Café y Snacks" and "Desayunos y meriendas" apart; empty if the CONFIG sheet lacks the latter. */
+function reglasAlimentacion(map: CategoryMap): string {
+  if (!map["ALIMENTACIÓN"]?.includes("Desayunos y meriendas")) return "";
+  return `ALIMENTACIÓN:
+- "Desayunos y meriendas": un desayuno o una merienda (café o té con medialunas, tostado, facturas, etc.).
+- "Café y Snacks": un café suelto, snacks o golosinas fuera de un desayuno o merienda.
+`;
+}
+
 const REGLAS_CONFIANZA = `CONFIANZA:
 - "confianza": ALTA si estás seguro, MEDIA si hay algo razonable pero dudoso, BAJA si la categoría es muy ambigua o falta información clave.
 - "campos_faltantes": lista de campos que dudás (ej: ["subcategoria"]). Vacía si no hay dudas.
@@ -300,6 +309,21 @@ function buildTextExamples(map: CategoryMap, now: Date): string {
     }),
     ejemplo({
       entradaTag: "mensaje_usuario",
+      entrada: "me reintegraron 5000 de la tarjeta",
+      salida: respuesta(ingreso("Reintegro", { descripcion: "Reintegro tarjeta", monto: 5000 })),
+    }),
+    ejemplo({
+      entradaTag: "mensaje_usuario",
+      entrada: "merienda con Coni 6500",
+      salida: respuesta(
+        gasto(map, "ALIMENTACIÓN", "Desayunos y meriendas", {
+          descripcion: "Merienda con Coni",
+          monto: 6500,
+        })
+      ),
+    }),
+    ejemplo({
+      entradaTag: "mensaje_usuario",
       entrada: "hola, cómo andás?",
       salida: respuesta(),
     }),
@@ -329,17 +353,17 @@ function buildVisionExamples(map: CategoryMap, now: Date): string {
       entradaTag: "imagen",
       entrada: `Ticket de una cafetería del ${hace3}: Café con leche $1.800, Medialunas x3 $1.200, Propina $300. Subtotal $3.000, Total $3.300.`,
       salida: respuesta(
-        gasto(map, "ALIMENTACIÓN", "Café y Snacks", {
+        gasto(map, "ALIMENTACIÓN", "Desayunos y meriendas", {
           descripcion: "Café con leche",
           monto: 1800,
           fecha: hace3,
         }),
-        gasto(map, "ALIMENTACIÓN", "Café y Snacks", {
+        gasto(map, "ALIMENTACIÓN", "Desayunos y meriendas", {
           descripcion: "Medialunas x3",
           monto: 1200,
           fecha: hace3,
         }),
-        gasto(map, "ALIMENTACIÓN", "Café y Snacks", {
+        gasto(map, "ALIMENTACIÓN", "Desayunos y meriendas", {
           descripcion: "Propina",
           monto: 300,
           fecha: hace3,
@@ -440,6 +464,7 @@ ${REGLAS_MONEDA}
 
 ${REGLAS_DESCRIPCION}
 
+${reglasAlimentacion(categoriasMap)}
 MI PARTE:
 - "mi_parte" es el porcentaje (0-100) del gasto que le corresponde al usuario. Default 100; ajustalo solo si <contexto_usuario> menciona una división ("50/50", "mitad", "compartido").
 
@@ -549,6 +574,7 @@ ${buildTextExamples(categoriasMap, now)}
 <reglas>
 TIPO:
 - "INGRESO" si el usuario cobró, recibió o ganó dinero ("cobré el sueldo", "me pagaron un freelance", "me devolvieron", "vendí algo"). "GASTO" para compras, pagos y gastos.
+- Una devolución de dinero ("me reintegraron", "me devolvieron la plata", reintegro de tarjeta, billetera u obra social) es INGRESO con categoría "Reintegro".
 - Si tipo=GASTO: completá macro_categoria, subcategoria, cuotas, n_cuota y mi_parte. NO incluyas categoria.
 - Si tipo=INGRESO: completá categoria. NO incluyas macro_categoria, subcategoria, cuotas, n_cuota ni mi_parte.
 - Todas las categorías y la moneda son NÚMEROS ENTEROS de las listas, nunca texto.
@@ -570,6 +596,7 @@ MI PARTE (solo GASTO):
 
 ${REGLAS_DESCRIPCION}
 
+${reglasAlimentacion(categoriasMap)}
 NOTAS (solo GASTO):
 - Si el usuario escribe "Nota:", "Notas:" o "Nota " seguido de texto, copiá ese texto TAL CUAL en "notas" de ESE gasto. Si pega varias líneas y cada una trae su nota, cada gasto lleva la suya.
 - Si menciona el medio de pago (tarjeta, débito, efectivo, transferencia) o una aclaración que no entra en otro campo, ponela en "notas".

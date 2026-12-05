@@ -133,8 +133,12 @@ export const TEXT_CASES: TextCase[] = [
     expect: [{ tipo: "INGRESO", categoria: "Sueldo", monto: 1635000, moneda: "ARS" }] },
   { id: "ing-freelance", tags: ["ingreso"], input: "me pagaron 200000 de un freelance",
     expect: [{ tipo: "INGRESO", categoria: "Freelance/Changas", monto: 200000 }] },
-  { id: "ing-reembolso", tags: ["ingreso"], input: "me devolvieron 5000 del reembolso de la prepaga",
-    expect: [{ tipo: "INGRESO", categoria: "Reembolso", monto: 5000 }] },
+  { id: "ing-reintegro", tags: ["ingreso"], input: "me devolvieron 5000 del reembolso de la prepaga",
+    expect: [{ tipo: "INGRESO", categoria: "Reintegro", monto: 5000 }] },
+  { id: "ing-reintegro-tarjeta", tags: ["ingreso"], input: "me reintegraron 3500 de la tarjeta",
+    expect: [{ tipo: "INGRESO", categoria: "Reintegro", monto: 3500 }] },
+  { id: "gasto-merienda", tags: ["categoria"], input: "merienda con medialunas 5200",
+    expect: [{ tipo: "GASTO", subcategoria: "Desayunos y meriendas", monto: 5200 }] },
 
   // ---- Múltiples
   { id: "multi-dos-gastos", tags: ["multi"], input: "super 15000 y farmacia 8000",
