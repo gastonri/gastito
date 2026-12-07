@@ -70,7 +70,7 @@ Both providers implement the `AIClient` interface. Users can switch providers vi
 ### Google Sheets Structure
 
 Sheets used: `CONFIG` (categories), `GASTOS` (expenses), `INGRESOS` (income), `PRESUPUESTOS`, `CUADERNO_CONTABLE`,
-`Dolar Tarjeta` / `Dolar Blue` (daily rates) and `PLANTILLA_GASTOS` (row 2 holds the formulas copied to each new expense).
+`COTIZACIONES` (daily rates, one column per type: tarjeta, blue, ...) and `PLANTILLA_GASTOS` (row 2 holds the formulas copied to each new expense).
 
 - One owner per column: the app writes inputs only; `imp_mensual` (J) and año/mes/dia (N:P) are sheet formulas.
 - `writeGasto` must stay a **single atomic `batchUpdate`** (a sheet-side Apps Script sorts on every change and used to move rows between two writes). `/deshacer` finds rows by content, never by row number.

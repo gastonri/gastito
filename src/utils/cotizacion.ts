@@ -53,7 +53,7 @@ export function extractCotizacionColumn(values: unknown[][], column: string): un
   return values.slice(headerIdx + 1).map((row) => [row[0], row[colIdx]]);
 }
 
-/** Converts the raw rows of the "Dolar Tarjeta" sheet (fecha, precio) into sorted entries. */
+/** Converts [fecha, precio] rows (see extractCotizacionColumn) into entries sorted by date. */
 export function parseCotizacionRows(rows: unknown[][]): CotizacionRow[] {
   const result: CotizacionRow[] = [];
   for (const row of rows) {
